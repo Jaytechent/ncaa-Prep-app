@@ -803,10 +803,14 @@ export const LandingView: React.FC<{ onEnter: () => void; onFleet: () => void }>
           <div className="p-6 border-b-2 md:border-b-0 md:border-r-2 border-black">
             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Platform</p>
             <div className="flex flex-col gap-2">
-              {['Privacy', 'Terms', 'Support'].map(link => (
-                <a key={link} href="#" className="text-xs font-bold uppercase tracking-widest hover:text-[#00C850] transition-colors">
-                  {link}
-                </a>
+              {[
+  { label: 'Privacy', href: '/privacy.html' },
+  { label: 'Terms', href: '#' },
+  { label: 'Support', href: 'mailto:olemilek100@gmail.com' },
+].map(({ label, href }) => (
+  <a key={label} href={href} className="text-xs font-bold uppercase tracking-widest hover:text-[#00C850] transition-colors">
+    {label}
+  </a>
               ))}
             </div>
           </div>
