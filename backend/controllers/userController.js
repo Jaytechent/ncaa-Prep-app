@@ -2,7 +2,7 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
+const sendEmail = require('../utils/sendEmail');
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'ncaa_secret_key_777', { expiresIn: '30d' });
@@ -10,22 +10,7 @@ const generateToken = (id) => {
 
 
 const sendPasswordResetEmail = async (email, resetUrl) => {
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    throw new Error('Password reset email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD.');
-  }
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    // Fail quickly instead of leaving the browser stuck on “Sending…” for minutes.
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-    auth: {
-      user: process.env.GMAIL_USER,
-      pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, ''),
-    },
-  });
-  await transporter.sendMail({
-    from: process.env.MAIL_FROM || process.env.GMAIL_USER,
+  await sendEmail({
     to: email,
     subject: 'Reset your NCAA Prep password',
     text: `We received a request to reset your NCAA Prep password. Open this link within 1 hour:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
