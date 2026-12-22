@@ -34,11 +34,27 @@ const sendEmail = async ({ to, subject, text, html }) => {
   const gmail = getGmailClient();
   const from = process.env.MAIL_FROM || process.env.GMAIL_USER;
   const { message } = await mimeBuilder.sendMail({ from, to, subject, text, html });
-
+try {
   await gmail.users.messages.send(
-    { userId: 'me', requestBody: { raw: toBase64Url(message) } },
+    {
+      userId: 'me',
+      requestBody: {
+        raw: toBase64Url(message)
+      }
+    },
     { timeout: 15000 }
   );
-};
+} catch (error) {
+  console.error('GMAIL DELIVERY DIAGNOSTIC:', {
+    message: error.message,
+    code: error.code,
+    status: error.response?.status,
+    googleError: error.response?.data?.error,
+    googleDescription: error.response?.data?.error_description,
+    details: error.response?.data?.errors
+  });
 
+ throw error;
+  }
+};
 module.exports = sendEmail;
