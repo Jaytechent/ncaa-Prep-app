@@ -3,11 +3,14 @@ const express = require('express');
 const router = express.Router();
 const {
   getQuestions,
+  getQuestionSummary,
   createQuestion,
   updateQuestion,
   deleteQuestion
 } = require('../controllers/questionController');
 const { protect, admin } = require('../middleware/authMiddleware');
+
+router.get('/summary', getQuestionSummary);
 
 router.route('/')
   .get(getQuestions)
