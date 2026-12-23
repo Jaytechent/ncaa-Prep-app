@@ -707,6 +707,7 @@ const App: React.FC = () => {
   const [courseCounts, setCourseCounts] = useState<Record<string, number>>({});
   const [isLoadingCourse, setIsLoadingCourse] = useState(false);
   const courseRequestId = useRef(0);
+  const wasAdmin = useRef(false);
   const [isOnline, setIsOnline]   = useState(navigator.onLine);
   const [user, setUser]           = useState<any>(null);
   const [currentTrade, setCurrentTrade] = useState<Trade | null>(null);
@@ -739,9 +740,6 @@ const App: React.FC = () => {
     if (saved) {
       try { const p = JSON.parse(saved); setUser(p); if (p.stats) setStats(p.stats); } catch {}
     }
-    apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
-      console.warn('Could not load course totals.', error);
-    });
     return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
   }, []);
 
@@ -895,10 +893,16 @@ const App: React.FC = () => {
   }, [view, user?.role]);
 
   useEffect(() => {
-    if (view === 'ADMIN') return;
-    apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
-      console.warn('Could not refresh course totals.', error);
-    });
+    if (view === 'ADMIN') {
+      wasAdmin.current = true;
+      return;
+    }
+    if (wasAdmin.current) {
+      wasAdmin.current = false;
+      apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
+        console.warn('Could not refresh course totals.', error);
+      });
+    }
     if (view === 'TRADE_SELECT' && currentTrade) selectTrade(currentTrade);
   }, [view]);
 
