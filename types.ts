@@ -12,8 +12,8 @@ export enum Trade {
 }
 
 export enum QuizMode {
-  PRACTICE = 'Practice Mode',
-  TIMED = 'Timed Exam Mode'
+  SORTIE = 'Sortie',
+  FLIGHT = 'Flight Mode'
 }
 
 export interface Question {
