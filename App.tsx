@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Trade, QuizMode, Question, QuizSession, UserStats, View } from './types';
-import { INITIAL_QUESTIONS, TRADE_INFO } from './constants';
+import { TRADE_INFO } from './constants';
 import { Layout } from './components/Layout';
 import { AdminView } from './components/AdminView';
 import { apiService } from './services/apiService';
@@ -171,11 +171,11 @@ const AuthView: React.FC<AuthViewProps> = ({
 
 // ─── DASHBOARD VIEW ───────────────────────────────────────────────────────────
 interface DashboardViewProps {
-  user: any; stats: UserStats; isOnline: boolean; questions: Question[];
+  user: any; stats: UserStats; isOnline: boolean; totalQuestionCount: number;
   onScramble: () => void; darkMode: boolean;
 }
 
-const DashboardView: React.FC<DashboardViewProps> = ({ user, stats, isOnline, questions, onScramble, darkMode }) => {
+const DashboardView: React.FC<DashboardViewProps> = ({ user, stats, isOnline, totalQuestionCount, onScramble, darkMode }) => {
   const t = mkTheme(darkMode);
   return (
     <div className="space-y-0 pb-12" style={{ fontFamily: MONO }}>
@@ -211,7 +211,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({ user, stats, isOnline, qu
       <div className={`grid grid-cols-1 md:grid-cols-3 border-b-2 ${t.border}`}>
         {[
           { label: 'Avg. Score',    value: `${stats.averageScore}%`, sub: stats.averageScore > 0 ? '↑ improving' : 'no data yet' },
-          { label: 'Data Samples',  value: questions.length,          sub: 'Live DB'   },
+          { label: 'Question Bank', value: totalQuestionCount, sub: 'Live DB' },
           { label: 'Missions',      value: stats.totalQuizzes,        sub: 'Logged'    },
         ].map((item, i) => (
           <div key={item.label} className={`p-8 ${i < 2 ? `border-b-2 md:border-b-0 md:border-r-2 ${t.border}` : ''}`}>
@@ -309,7 +309,7 @@ const QuizView: React.FC<QuizViewProps> = ({ session, onAnswer, onNext, onAbort,
           <span className={`text-xs font-black ${t.textMid} uppercase tracking-widest`}>
             {session.currentQuestionIndex + 1} / {session.questions.length}
           </span>
-          {session.mode === QuizMode.TIMED && (
+          {session.mode === QuizMode.FLIGHT && (
             <div className={`text-xl font-black tabular-nums border-2 px-3 py-1 ${session.timeRemaining < 60 ? 'border-red-500 text-red-500' : `${t.border} ${t.text}`}`}>
               {Math.floor(session.timeRemaining / 60)}:{(session.timeRemaining % 60).toString().padStart(2, '0')}
             </div>
@@ -391,13 +391,15 @@ const QuizView: React.FC<QuizViewProps> = ({ session, onAnswer, onNext, onAbort,
 
 // ─── TRADE SELECT VIEW ────────────────────────────────────────────────────────
 interface TradeSelectViewProps {
-  questions:Question[]; currentTrade:Trade|null; setCurrentTrade:(t:Trade)=>void;
+  questions:Question[]; courseCounts:Record<string,number>; currentTrade:Trade|null;
+  isLoadingCourse:boolean; onSelectTrade:(trade:Trade)=>void;
   onStart:(t:Trade,m:QuizMode)=>void; isLoggedIn:boolean; onRequireLogin:()=>void;
   darkMode: boolean;
 }
 
 const TradeSelectView: React.FC<TradeSelectViewProps> = ({
-  questions, currentTrade, setCurrentTrade, onStart, isLoggedIn, onRequireLogin, darkMode,
+  questions, courseCounts, currentTrade, isLoadingCourse, onSelectTrade,
+  onStart, isLoggedIn, onRequireLogin, darkMode,
 }) => {
   const t = mkTheme(darkMode);
   return (
@@ -411,14 +413,14 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {TRADE_INFO.map((info, idx) => {
-          const count = questions.filter(q => q.trade === info.trade).length;
+          const count = courseCounts[info.trade] || 0;
           const isSelected = currentTrade === info.trade;
           const borderR = (idx + 1) % 3 !== 0 ? `lg:border-r-2` : '';
           const borderR2 = (idx + 1) % 2 !== 0 ? `sm:border-r-2 lg:border-r-0` : '';
           return (
             <div
               key={info.trade}
-              onClick={() => setCurrentTrade(info.trade)}
+              onClick={() => onSelectTrade(info.trade)}
               className={`cursor-pointer p-8 border-b-2 ${t.border} ${borderR} ${borderR2} transition-all ${
                 isSelected
                   ? 'bg-[#0057FF] text-white'
@@ -437,7 +439,7 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
                     ? isSelected ? 'text-blue-200' : 'text-[#0057FF]'
                     : 'text-red-400'
                 }`}>
-                  {count > 0 ? `${count} Question Briefs Loaded` : 'No Question Briefs Available'}
+                  {count > 0 ? `${count} Question Briefs Available` : 'No Question Briefs Available'}
                 </p>
               )}
               {isSelected && (
@@ -468,32 +470,34 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
                 <h3 className={`text-lg font-black uppercase tracking-tight ${t.text}`}>{currentTrade}</h3>
                 {isLoggedIn && (
                   <p className={`text-[10px] ${t.textDim} uppercase tracking-widest`}>
-                    {questions.filter(q => q.trade === currentTrade).length > 0
-                      ? `${questions.filter(q => q.trade === currentTrade).length} question briefs available`
-                      : 'No questions available for this course'}
+                    {isLoadingCourse
+                      ? 'Loading course question bank...'
+                      : `${courseCounts[currentTrade] || 0} question briefs available`}
                   </p>
                 )}
               </div>
               <div className="flex gap-0">
                 <button
-                  onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.PRACTICE) : onRequireLogin())}
+                  onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.SORTIE) : onRequireLogin())}
+                  disabled={isLoadingCourse || (courseCounts[currentTrade] || 0) < 10}
                   className={`px-8 py-4 font-black text-xs uppercase tracking-widest border-2 ${t.border} transition-colors ${
                     isLoggedIn
                       ? darkMode ? 'bg-[#111] text-[#f0f0f0] hover:bg-[#0057FF] hover:text-white hover:border-[#0057FF]' : 'bg-white text-black hover:bg-black hover:text-white'
                       : darkMode ? 'bg-[#1a1a1a] text-[#444] border-[#2a2a2a]' : 'bg-gray-100 text-gray-400 border-gray-200'
                   }`}
                 >
-                  {isLoggedIn ? 'Practice Sortie' : 'Login to Fly'}
+                  {isLoggedIn ? 'Sortie · 10 Questions' : 'Login to Fly'}
                 </button>
                 <button
-                  onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.TIMED) : onRequireLogin())}
+                  onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.FLIGHT) : onRequireLogin())}
+                  disabled={isLoadingCourse || (courseCounts[currentTrade] || 0) < 100}
                   className={`px-8 py-4 font-black text-xs uppercase tracking-widest border-2 border-l-0 transition-colors ${
                     isLoggedIn
                       ? 'bg-[#0057FF] border-[#0057FF] text-white hover:bg-black hover:border-black'
                       : 'bg-blue-900/30 border-blue-800 text-blue-600'
                   }`}
                 >
-                  {isLoggedIn ? 'Checkride Timer ⏱' : 'Authenticate to Launch ⏱'}
+                  {isLoggedIn ? 'Flight Mode · 100 Questions · 1 Hour' : 'Authenticate to Launch'}
                 </button>
               </div>
             </div>
@@ -699,7 +703,9 @@ const FleetSpecsView: React.FC<{ onBack:()=>void; darkMode:boolean }> = ({ onBac
 // ─── APP ──────────────────────────────────────────────────────────────────────
 const App: React.FC = () => {
   const [view, setView]       = useState<View>('LANDING');
-  const [questions, setQuestions] = useState<Question[]>(INITIAL_QUESTIONS);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [courseCounts, setCourseCounts] = useState<Record<string, number>>({});
+  const [isLoadingCourse, setIsLoadingCourse] = useState(false);
   const [isOnline, setIsOnline]   = useState(navigator.onLine);
   const [user, setUser]           = useState<any>(null);
   const [currentTrade, setCurrentTrade] = useState<Trade | null>(null);
@@ -732,16 +738,43 @@ const App: React.FC = () => {
     if (saved) {
       try { const p = JSON.parse(saved); setUser(p); if (p.stats) setStats(p.stats); } catch {}
     }
-    apiService.fetchAllQuestions().then(d => { if (d.length > 0) setQuestions(d); }).catch(() => {});
+    apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
+      console.warn('Could not load course totals.', error);
+    });
     return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
+  }, []);
+
+  const selectTrade = useCallback(async (trade: Trade) => {
+    setCurrentTrade(trade);
+    setQuestions([]);
+    setIsLoadingCourse(true);
+    try {
+      setQuestions(await apiService.fetchCourseQuestions(trade));
+    } catch (error) {
+      console.error('Unable to load the selected course.', error);
+      alert('This course could not be loaded. Please check your connection and try again.');
+    } finally {
+      setIsLoadingCourse(false);
+    }
   }, []);
 
   const startQuiz = useCallback((trade: Trade, mode: QuizMode) => {
     if (!user) { alert('Login required.'); setView('AUTH'); return; }
-    const tradeQs = questions.filter(q => q.trade === trade);
-    if (tradeQs.length === 0) { alert('No questions found for this trade yet.'); return; }
-    const shuffled = [...tradeQs].sort(() => Math.random() - 0.5).slice(0, 10);
-    setSession({ trade, mode, questions: shuffled, currentQuestionIndex:0, userAnswers:{}, startTime: Date.now(), timeRemaining: mode === QuizMode.TIMED ? 600 : 0 });
+    const requiredCount = mode === QuizMode.FLIGHT ? 100 : 10;
+    if (questions.length < requiredCount) {
+      alert(`${mode} requires at least ${requiredCount} questions in this course. This course currently has ${questions.length}.`);
+      return;
+    }
+    const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, requiredCount);
+    setSession({
+      trade,
+      mode,
+      questions: shuffled,
+      currentQuestionIndex: 0,
+      userAnswers: {},
+      startTime: Date.now(),
+      timeRemaining: mode === QuizMode.FLIGHT ? 3600 : 0
+    });
     setView('QUIZ');
   }, [questions, user]);
 
@@ -779,7 +812,7 @@ const App: React.FC = () => {
   }, [session, finishQuiz]);
 
   useEffect(() => {
-    if (!session || session.mode !== QuizMode.TIMED || session.timeRemaining <= 0 || session.endTime) return;
+    if (!session || session.mode !== QuizMode.FLIGHT || session.timeRemaining <= 0 || session.endTime) return;
     const timer = setInterval(() => {
       setSession(prev => {
         if (!prev || prev.endTime) return prev;
@@ -791,7 +824,7 @@ const App: React.FC = () => {
   }, [session?.mode, session?.endTime, session?.timeRemaining === 0]);
 
   useEffect(() => {
-    if (session?.mode === QuizMode.TIMED && session.timeRemaining === 0 && !session.endTime) finishQuiz();
+    if (session?.mode === QuizMode.FLIGHT && session.timeRemaining === 0 && !session.endTime) finishQuiz();
   }, [session?.timeRemaining, session?.endTime, finishQuiz]);
 
   const handleAuth = useCallback(async (e: React.FormEvent) => {
@@ -822,6 +855,39 @@ const App: React.FC = () => {
     if (confirm('Abort mission? Progress will not be saved.')) setView('DASHBOARD');
   }, []);
 
+  const startEmergencySortie = useCallback(async () => {
+    if (!user) { setView('AUTH'); return; }
+    try {
+      const safetyQuestions = await apiService.fetchCourseQuestions(Trade.SAFETY_HUMAN_FACTORS);
+      setQuestions(safetyQuestions);
+      setCurrentTrade(Trade.SAFETY_HUMAN_FACTORS);
+      if (safetyQuestions.length < 10) {
+        alert('Safety & Human Factors needs at least 10 questions for an emergency sortie.');
+        return;
+      }
+      setSession({
+        trade: Trade.SAFETY_HUMAN_FACTORS,
+        mode: QuizMode.SORTIE,
+        questions: [...safetyQuestions].sort(() => Math.random() - 0.5).slice(0, 10),
+        currentQuestionIndex: 0,
+        userAnswers: {},
+        startTime: Date.now(),
+        timeRemaining: 0
+      });
+      setView('QUIZ');
+    } catch (error) {
+      console.error('Could not load emergency assessment questions.', error);
+      alert('Safety & Human Factors could not be loaded. Please try again.');
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (view !== 'ADMIN' || user?.role !== 'admin') return;
+    apiService.fetchAllQuestions()
+      .then(setQuestions)
+      .catch(error => console.error('Could not load the admin question registry.', error));
+  }, [view, user?.role]);
+
   useEffect(() => {
     const protectedViews: View[] = ['DASHBOARD','QUIZ','RESULTS','REVIEW','PROFILE','ADMIN'];
     if (!user && protectedViews.includes(view)) setView('AUTH');
@@ -833,8 +899,8 @@ const App: React.FC = () => {
 
       {view === 'LANDING'       && <LandingView onEnter={() => setView('TRADE_SELECT')} onFleet={() => setView('FLEET_SPECS')} />}
       {view === 'AUTH'          && <AuthView authMode={authMode} setAuthMode={setAuthMode} authData={authData} setAuthData={setAuthData} authError={authError} onSubmit={handleAuth} darkMode={darkMode} />}
-      {view === 'DASHBOARD'     && <DashboardView user={user} stats={stats} isOnline={isOnline} questions={questions} onScramble={() => startQuiz(Trade.SAFETY_HUMAN_FACTORS, QuizMode.TIMED)} darkMode={darkMode} />}
-      {view === 'TRADE_SELECT'  && <TradeSelectView questions={questions} currentTrade={currentTrade} setCurrentTrade={setCurrentTrade} onStart={startQuiz} isLoggedIn={!!user} onRequireLogin={() => setView('AUTH')} darkMode={darkMode} />}
+      {view === 'DASHBOARD'     && <DashboardView user={user} stats={stats} isOnline={isOnline} totalQuestionCount={Object.values(courseCounts).reduce((sum, count) => sum + count, 0)} onScramble={startEmergencySortie} darkMode={darkMode} />}
+      {view === 'TRADE_SELECT'  && <TradeSelectView questions={questions} courseCounts={courseCounts} currentTrade={currentTrade} isLoadingCourse={isLoadingCourse} onSelectTrade={selectTrade} onStart={startQuiz} isLoggedIn={!!user} onRequireLogin={() => setView('AUTH')} darkMode={darkMode} />}
       {view === 'QUIZ'  && session && <QuizView session={session} onAnswer={handleAnswer} onNext={handleNextQuestion} onAbort={handleAbort} darkMode={darkMode} />}
       {view === 'RESULTS'       && <ResultsView session={session} onHome={() => setView('DASHBOARD')} onReview={() => setView('REVIEW')} onRetry={() => session && startQuiz(session.trade, session.mode)} darkMode={darkMode} />}
       {view === 'REVIEW'        && <ReviewView session={session} onClose={() => setView('DASHBOARD')} darkMode={darkMode} />}
