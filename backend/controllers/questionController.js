@@ -31,6 +31,24 @@ const getQuestions = async (req, res, next) => {
   }
 };
 
+// @desc    Return lightweight question totals grouped by course
+// @route   GET /api/questions/summary
+// @access  Public
+const getQuestionSummary = async (req, res, next) => {
+  try {
+    const grouped = await Question.aggregate([
+      { $group: { _id: '$trade', count: { $sum: 1 } } }
+    ]);
+    const counts = grouped.reduce((result, item) => {
+      result[item._id] = item.count;
+      return result;
+    }, {});
+    res.json({ counts, total: grouped.reduce((sum, item) => sum + item.count, 0) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Create a new question
 // @route   POST /api/questions
 // @access  Private/Admin
@@ -87,6 +105,7 @@ const deleteQuestion = async (req, res, next) => {
 
 module.exports = {
   getQuestions,
+  getQuestionSummary,
   createQuestion,
   updateQuestion,
   deleteQuestion
