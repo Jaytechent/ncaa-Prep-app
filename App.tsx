@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Trade, QuizMode, Question, QuizSession, UserStats, View } from './types';
 import { TRADE_INFO } from './constants';
 import { Layout } from './components/Layout';
@@ -391,14 +391,14 @@ const QuizView: React.FC<QuizViewProps> = ({ session, onAnswer, onNext, onAbort,
 
 // ─── TRADE SELECT VIEW ────────────────────────────────────────────────────────
 interface TradeSelectViewProps {
-  questions:Question[]; courseCounts:Record<string,number>; currentTrade:Trade|null;
+  courseCounts:Record<string,number>; currentTrade:Trade|null;
   isLoadingCourse:boolean; onSelectTrade:(trade:Trade)=>void;
   onStart:(t:Trade,m:QuizMode)=>void; isLoggedIn:boolean; onRequireLogin:()=>void;
   darkMode: boolean;
 }
 
 const TradeSelectView: React.FC<TradeSelectViewProps> = ({
-  questions, courseCounts, currentTrade, isLoadingCourse, onSelectTrade,
+  courseCounts, currentTrade, isLoadingCourse, onSelectTrade,
   onStart, isLoggedIn, onRequireLogin, darkMode,
 }) => {
   const t = mkTheme(darkMode);
@@ -706,6 +706,7 @@ const App: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [courseCounts, setCourseCounts] = useState<Record<string, number>>({});
   const [isLoadingCourse, setIsLoadingCourse] = useState(false);
+  const courseRequestId = useRef(0);
   const [isOnline, setIsOnline]   = useState(navigator.onLine);
   const [user, setUser]           = useState<any>(null);
   const [currentTrade, setCurrentTrade] = useState<Trade | null>(null);
@@ -745,16 +746,20 @@ const App: React.FC = () => {
   }, []);
 
   const selectTrade = useCallback(async (trade: Trade) => {
+    const requestId = ++courseRequestId.current;
     setCurrentTrade(trade);
     setQuestions([]);
     setIsLoadingCourse(true);
     try {
-      setQuestions(await apiService.fetchCourseQuestions(trade));
+      const courseQuestions = await apiService.fetchCourseQuestions(trade);
+      if (requestId === courseRequestId.current) setQuestions(courseQuestions);
     } catch (error) {
-      console.error('Unable to load the selected course.', error);
-      alert('This course could not be loaded. Please check your connection and try again.');
+      if (requestId === courseRequestId.current) {
+        console.error('Unable to load the selected course.', error);
+        alert('This course could not be loaded. Please check your connection and try again.');
+      }
     } finally {
-      setIsLoadingCourse(false);
+      if (requestId === courseRequestId.current) setIsLoadingCourse(false);
     }
   }, []);
 
@@ -889,6 +894,14 @@ const App: React.FC = () => {
   }, [view, user?.role]);
 
   useEffect(() => {
+    if (view === 'ADMIN') return;
+    apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
+      console.warn('Could not refresh course totals.', error);
+    });
+    if (view === 'TRADE_SELECT' && currentTrade) selectTrade(currentTrade);
+  }, [view]);
+
+  useEffect(() => {
     const protectedViews: View[] = ['DASHBOARD','QUIZ','RESULTS','REVIEW','PROFILE','ADMIN'];
     if (!user && protectedViews.includes(view)) setView('AUTH');
   }, [user, view]);
@@ -900,7 +913,7 @@ const App: React.FC = () => {
       {view === 'LANDING'       && <LandingView onEnter={() => setView('TRADE_SELECT')} onFleet={() => setView('FLEET_SPECS')} />}
       {view === 'AUTH'          && <AuthView authMode={authMode} setAuthMode={setAuthMode} authData={authData} setAuthData={setAuthData} authError={authError} onSubmit={handleAuth} darkMode={darkMode} />}
       {view === 'DASHBOARD'     && <DashboardView user={user} stats={stats} isOnline={isOnline} totalQuestionCount={Object.values(courseCounts).reduce((sum, count) => sum + count, 0)} onScramble={startEmergencySortie} darkMode={darkMode} />}
-      {view === 'TRADE_SELECT'  && <TradeSelectView questions={questions} courseCounts={courseCounts} currentTrade={currentTrade} isLoadingCourse={isLoadingCourse} onSelectTrade={selectTrade} onStart={startQuiz} isLoggedIn={!!user} onRequireLogin={() => setView('AUTH')} darkMode={darkMode} />}
+      {view === 'TRADE_SELECT'  && <TradeSelectView courseCounts={courseCounts} currentTrade={currentTrade} isLoadingCourse={isLoadingCourse} onSelectTrade={selectTrade} onStart={startQuiz} isLoggedIn={!!user} onRequireLogin={() => setView('AUTH')} darkMode={darkMode} />}
       {view === 'QUIZ'  && session && <QuizView session={session} onAnswer={handleAnswer} onNext={handleNextQuestion} onAbort={handleAbort} darkMode={darkMode} />}
       {view === 'RESULTS'       && <ResultsView session={session} onHome={() => setView('DASHBOARD')} onReview={() => setView('REVIEW')} onRetry={() => session && startQuiz(session.trade, session.mode)} darkMode={darkMode} />}
       {view === 'REVIEW'        && <ReviewView session={session} onClose={() => setView('DASHBOARD')} darkMode={darkMode} />}
