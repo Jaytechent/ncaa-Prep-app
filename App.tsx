@@ -740,6 +740,9 @@ const App: React.FC = () => {
     if (saved) {
       try { const p = JSON.parse(saved); setUser(p); if (p.stats) setStats(p.stats); } catch {}
     }
+    apiService.fetchCourseCounts().then(setCourseCounts).catch(error => {
+      console.warn('Could not load course totals.', error);
+    });
     return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
   }, []);
 
