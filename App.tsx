@@ -732,7 +732,7 @@ const App: React.FC = () => {
     if (saved) {
       try { const p = JSON.parse(saved); setUser(p); if (p.stats) setStats(p.stats); } catch {}
     }
-    apiService.fetchQuestions().then(d => { if (d.length > 0) setQuestions(d); }).catch(() => {});
+    apiService.fetchAllQuestions().then(d => { if (d.length > 0) setQuestions(d); }).catch(() => {});
     return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
   }, []);
 
