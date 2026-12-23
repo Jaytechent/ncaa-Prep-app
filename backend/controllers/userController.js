@@ -10,11 +10,11 @@ const generateToken = (id) => {
 
 
 const sendPasswordResetEmail = async (email, resetUrl) => {
-  await sendEmail({
+  return sendEmail({
     to: email,
     subject: 'Reset your NCAA Prep password',
-    text: `We received a request to reset your NCAA Prep password. Open this link within 1 hour:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111"><h2>NCAA Prep password reset</h2><p>We received a request to reset your password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#0057ff;color:#fff;padding:12px 18px;text-decoration:none">Reset password</a></p><p>This link expires in 1 hour and can only be used once.</p><p>If you did not request this, you can ignore this email.</p></div>`,
+    text: `We received a request to reset your NCAA Prep password. Open this link within 30 minutes:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111"><h2>NCAA Prep password reset</h2><p>We received a request to reset your password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#0057ff;color:#fff;padding:12px 18px;text-decoration:none">Reset password</a></p><p>This link expires in 30 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p></div>`,
   });
 };
 
@@ -38,6 +38,11 @@ const forgotPassword = async (req, res, next) => {
     // Keep the response identical for known and unknown email addresses.
     if (!user) {
       return res.status(200).json(genericResponse);
+    }
+
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new Error('Password reset configuration error: FRONTEND_URL is missing.');
     }
 
     const now = new Date();
@@ -69,11 +74,6 @@ const forgotPassword = async (req, res, next) => {
 
     if (!updatedUser) {
       return res.status(200).json(genericResponse);
-    }
-
-    const frontendUrl = process.env.FRONTEND_URL;
-    if (!frontendUrl) {
-      throw new Error('Password reset configuration error: FRONTEND_URL is missing.');
     }
 
     const resetUrl = `${frontendUrl.replace(/\/$/, '')}/?resetToken=${rawToken}`;
