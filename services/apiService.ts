@@ -60,35 +60,65 @@ export const apiService = {
     }
   },
 
-  // Fetch every page so large course libraries are never silently truncated.
-  async fetchAllQuestions(trade?: string): Promise<Question[]> {
+  async fetchCourseCounts(): Promise<Record<string, number>> {
+    const response = await fetch(`${API_BASE_URL}/questions/summary`);
+    if (!response.ok) throw new Error('Could not load course question counts');
+    const data = await response.json();
+    return data.counts || {};
+  },
+
+  async fetchCourseQuestions(trade: string): Promise<Question[]> {
+    const cacheKey = `ncaa_course_questions_${trade}`;
     try {
-      const query = trade ? '&trade=' + encodeURIComponent(trade) : '';
-      const firstResponse = await fetch(API_BASE_URL + '/questions?page=1&limit=500' + query);
-      if (!firstResponse.ok) throw new Error('Could not retrieve questions');
+      const firstResponse = await fetch(
+        `${API_BASE_URL}/questions?page=1&limit=500&trade=${encodeURIComponent(trade)}`
+      );
+      if (!firstResponse.ok) throw new Error('Could not retrieve course questions');
       const firstData = await firstResponse.json();
-      const firstItems = Array.isArray(firstData) ? firstData : (firstData.questions || []);
-      const format = (items: any[]): Question[] => items.map((q: any) => ({ ...q, id: q._id || q.id }));
-      const firstPage = format(firstItems);
+      const format = (items: any[]): Question[] =>
+        items.map((question: any) => ({ ...question, id: question._id || question.id }));
+      const firstPage = format(firstData.questions || []);
       const totalPages = Math.max(1, Number(firstData.pages) || 1);
-      const remaining = await Promise.all(Array.from({ length: totalPages - 1 }, async (_, index) => {
-        const response = await fetch(API_BASE_URL + '/questions?page=' + (index + 2) + '&limit=500' + query);
-        if (!response.ok) throw new Error('Could not retrieve question page ' + (index + 2));
-        const data = await response.json();
-        return format(Array.isArray(data) ? data : (data.questions || []));
-      }));
-      const allQuestions = [firstPage, ...remaining].flat();
-      if (!trade) localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(allQuestions));
-      return allQuestions;
+      const remainingPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, async (_, index) => {
+          const page = index + 2;
+          const response = await fetch(
+            `${API_BASE_URL}/questions?page=${page}&limit=500&trade=${encodeURIComponent(trade)}`
+          );
+          if (!response.ok) throw new Error(`Could not retrieve course question page ${page}`);
+          const data = await response.json();
+          return format(data.questions || []);
+        })
+      );
+      const questions = [firstPage, ...remainingPages].flat();
+      localStorage.setItem(cacheKey, JSON.stringify(questions));
+      return questions;
     } catch (error) {
-      console.warn('Could not load the complete question library. Using offline cache if available.', error);
-      const cached = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
-      if (cached) {
-        const questions: Question[] = JSON.parse(cached);
-        return trade ? questions.filter(q => q.trade === trade) : questions;
-      }
-      return [];
+      console.warn(`Could not load questions for ${trade}; checking the course cache.`, error);
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached) as Question[];
+      throw error;
     }
+  },
+
+  async fetchAllQuestions(): Promise<Question[]> {
+    const firstResponse = await fetch(`${API_BASE_URL}/questions?page=1&limit=500`);
+    if (!firstResponse.ok) throw new Error('Could not retrieve the question registry');
+    const firstData = await firstResponse.json();
+    const format = (items: any[]): Question[] =>
+      items.map((question: any) => ({ ...question, id: question._id || question.id }));
+    const firstPage = format(firstData.questions || []);
+    const totalPages = Math.max(1, Number(firstData.pages) || 1);
+    const remainingPages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, async (_, index) => {
+        const page = index + 2;
+        const response = await fetch(`${API_BASE_URL}/questions?page=${page}&limit=500`);
+        if (!response.ok) throw new Error(`Could not retrieve question registry page ${page}`);
+        const data = await response.json();
+        return format(data.questions || []);
+      })
+    );
+    return [firstPage, ...remainingPages].flat();
   },
 
   async login(credentials: { email: string; password: string }) {
@@ -202,6 +232,7 @@ export const apiService = {
       throw new Error(errorData.message || 'Failed to save question');
     }
     const data = await response.json();
+    localStorage.removeItem(`ncaa_course_questions_${question.trade}`);
     return { ...data, id: data._id };
   },
 
@@ -215,5 +246,8 @@ export const apiService = {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.message || 'Failed to delete question');
     }
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('ncaa_course_questions_'))
+      .forEach(key => localStorage.removeItem(key));
   },
 };
