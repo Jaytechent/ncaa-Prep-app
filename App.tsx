@@ -431,13 +431,15 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
               <h3 className={`font-black text-base uppercase tracking-tight mb-1 ${isSelected ? 'text-white' : t.text}`}>
                 {info.trade}
               </h3>
-              <p className={`text-[10px] font-bold uppercase tracking-widest ${
-                count > 0
-                  ? isSelected ? 'text-blue-200' : 'text-[#0057FF]'
-                  : 'text-red-400'
-              }`}>
-                {count > 0 ? `${count} Question Briefs Loaded` : 'No Question Briefs Yet'}
-              </p>
+              {isLoggedIn && (
+                <p className={`text-[10px] font-bold uppercase tracking-widest ${
+                  count > 0
+                    ? isSelected ? 'text-blue-200' : 'text-[#0057FF]'
+                    : 'text-red-400'
+                }`}>
+                  {count > 0 ? `${count} Question Briefs Loaded` : 'No Question Briefs Available'}
+                </p>
+              )}
               {isSelected && (
                 <div className="mt-4 flex items-center gap-2">
                   <div className="w-4 h-px bg-white" />
@@ -464,9 +466,13 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
             <div className="flex items-center justify-between gap-4 px-6 py-4">
               <div>
                 <h3 className={`text-lg font-black uppercase tracking-tight ${t.text}`}>{currentTrade}</h3>
-                <p className={`text-[10px] ${t.textDim} uppercase tracking-widest`}>
-                  {questions.filter(q => q.trade === currentTrade).length} question briefs available
-                </p>
+                {isLoggedIn && (
+                  <p className={`text-[10px] ${t.textDim} uppercase tracking-widest`}>
+                    {questions.filter(q => q.trade === currentTrade).length > 0
+                      ? `${questions.filter(q => q.trade === currentTrade).length} question briefs available`
+                      : 'No questions available for this course'}
+                  </p>
+                )}
               </div>
               <div className="flex gap-0">
                 <button
