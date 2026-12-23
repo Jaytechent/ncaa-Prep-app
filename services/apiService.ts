@@ -44,7 +44,7 @@ export const apiService = {
         id: q._id || q.id,
       }));
 
-      if (!trade) {
+      if (!trade && page === 1) {
         localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(formatted));
       }
 
@@ -55,6 +55,37 @@ export const apiService = {
       if (cached) {
         const questions: Question[] = JSON.parse(cached);
         return trade ? questions.filter((q) => q.trade === trade) : questions;
+      }
+      return [];
+    }
+  },
+
+  // Fetch every page so large course libraries are never silently truncated.
+  async fetchAllQuestions(trade?: string): Promise<Question[]> {
+    try {
+      const query = trade ? '&trade=' + encodeURIComponent(trade) : '';
+      const firstResponse = await fetch(API_BASE_URL + '/questions?page=1&limit=500' + query);
+      if (!firstResponse.ok) throw new Error('Could not retrieve questions');
+      const firstData = await firstResponse.json();
+      const firstItems = Array.isArray(firstData) ? firstData : (firstData.questions || []);
+      const format = (items: any[]): Question[] => items.map((q: any) => ({ ...q, id: q._id || q.id }));
+      const firstPage = format(firstItems);
+      const totalPages = Math.max(1, Number(firstData.pages) || 1);
+      const remaining = await Promise.all(Array.from({ length: totalPages - 1 }, async (_, index) => {
+        const response = await fetch(API_BASE_URL + '/questions?page=' + (index + 2) + '&limit=500' + query);
+        if (!response.ok) throw new Error('Could not retrieve question page ' + (index + 2));
+        const data = await response.json();
+        return format(Array.isArray(data) ? data : (data.questions || []));
+      }));
+      const allQuestions = [firstPage, ...remaining].flat();
+      if (!trade) localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(allQuestions));
+      return allQuestions;
+    } catch (error) {
+      console.warn('Could not load the complete question library. Using offline cache if available.', error);
+      const cached = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
+      if (cached) {
+        const questions: Question[] = JSON.parse(cached);
+        return trade ? questions.filter(q => q.trade === trade) : questions;
       }
       return [];
     }
