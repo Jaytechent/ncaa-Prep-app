@@ -486,7 +486,9 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
                       : darkMode ? 'bg-[#1a1a1a] text-[#444] border-[#2a2a2a]' : 'bg-gray-100 text-gray-400 border-gray-200'
                   }`}
                 >
-                  {isLoggedIn ? 'Sortie · 10 Questions' : 'Login to Fly'}
+                  {isLoggedIn
+                    ? (courseCounts[currentTrade] || 0) >= 10 ? 'Sortie · 10 Questions' : 'Sortie · Requires 10 Questions'
+                    : 'Login to Fly'}
                 </button>
                 <button
                   onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.FLIGHT) : onRequireLogin())}
@@ -497,7 +499,9 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
                       : 'bg-blue-900/30 border-blue-800 text-blue-600'
                   }`}
                 >
-                  {isLoggedIn ? 'Flight Mode · 100 Questions · 1 Hour' : 'Authenticate to Launch'}
+                  {isLoggedIn
+                    ? (courseCounts[currentTrade] || 0) >= 100 ? 'Flight Mode · 100 Questions · 1 Hour' : 'Flight Mode · Requires 100 Questions'
+                    : 'Authenticate to Launch'}
                 </button>
               </div>
             </div>
