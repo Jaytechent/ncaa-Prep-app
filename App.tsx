@@ -479,7 +479,7 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
               <div className="flex gap-0">
                 <button
                   onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.SORTIE) : onRequireLogin())}
-                  disabled={isLoadingCourse || (courseCounts[currentTrade] || 0) < 10}
+                  disabled={isLoggedIn && (isLoadingCourse || (courseCounts[currentTrade] || 0) < 10)}
                   className={`px-8 py-4 font-black text-xs uppercase tracking-widest border-2 ${t.border} transition-colors ${
                     isLoggedIn
                       ? darkMode ? 'bg-[#111] text-[#f0f0f0] hover:bg-[#0057FF] hover:text-white hover:border-[#0057FF]' : 'bg-white text-black hover:bg-black hover:text-white'
@@ -490,7 +490,7 @@ const TradeSelectView: React.FC<TradeSelectViewProps> = ({
                 </button>
                 <button
                   onClick={() => (isLoggedIn ? onStart(currentTrade, QuizMode.FLIGHT) : onRequireLogin())}
-                  disabled={isLoadingCourse || (courseCounts[currentTrade] || 0) < 100}
+                  disabled={isLoggedIn && (isLoadingCourse || (courseCounts[currentTrade] || 0) < 100)}
                   className={`px-8 py-4 font-black text-xs uppercase tracking-widest border-2 border-l-0 transition-colors ${
                     isLoggedIn
                       ? 'bg-[#0057FF] border-[#0057FF] text-white hover:bg-black hover:border-black'
@@ -746,8 +746,9 @@ const App: React.FC = () => {
   }, []);
 
   const selectTrade = useCallback(async (trade: Trade) => {
-    const requestId = ++courseRequestId.current;
     setCurrentTrade(trade);
+    if (!user) return;
+    const requestId = ++courseRequestId.current;
     setQuestions([]);
     setIsLoadingCourse(true);
     try {
@@ -761,7 +762,7 @@ const App: React.FC = () => {
     } finally {
       if (requestId === courseRequestId.current) setIsLoadingCourse(false);
     }
-  }, []);
+  }, [user]);
 
   const startQuiz = useCallback((trade: Trade, mode: QuizMode) => {
     if (!user) { alert('Login required.'); setView('AUTH'); return; }
