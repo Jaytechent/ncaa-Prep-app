@@ -69,6 +69,18 @@ export const apiService = {
 
   async fetchCourseQuestions(trade: string): Promise<Question[]> {
     const cacheKey = `ncaa_course_questions_${trade}`;
+    const cachedValue = localStorage.getItem(cacheKey);
+    if (cachedValue) {
+      try {
+        const cached = JSON.parse(cachedValue);
+        if (Date.now() - cached.cachedAt < 60_000 && Array.isArray(cached.questions)) {
+          return cached.questions as Question[];
+        }
+      } catch {
+        localStorage.removeItem(cacheKey);
+      }
+    }
+
     try {
       const firstResponse = await fetch(
         `${API_BASE_URL}/questions?page=1&limit=500&trade=${encodeURIComponent(trade)}`
@@ -91,12 +103,15 @@ export const apiService = {
         })
       );
       const questions = [firstPage, ...remainingPages].flat();
-      localStorage.setItem(cacheKey, JSON.stringify(questions));
+      localStorage.setItem(cacheKey, JSON.stringify({ cachedAt: Date.now(), questions }));
       return questions;
     } catch (error) {
       console.warn(`Could not load questions for ${trade}; checking the course cache.`, error);
       const cached = localStorage.getItem(cacheKey);
-      if (cached) return JSON.parse(cached) as Question[];
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return (Array.isArray(parsed) ? parsed : parsed.questions) as Question[];
+      }
       throw error;
     }
   },
