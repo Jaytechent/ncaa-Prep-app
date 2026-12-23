@@ -1,60 +1,70 @@
-const { google } = require('googleapis');
-const nodemailer = require('nodemailer');
-
-const REQUIRED_ENV = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN', 'GMAIL_USER'];
-
-let gmailClient = null;
-
-const getGmailClient = () => {
-  if (gmailClient) return gmailClient;
-
-  const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
-  if (missing.length) {
-    throw new Error(`Email is not configured. Missing env vars: ${missing.join(', ')}`);
-  }
-
-  const auth = new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    'https://developers.google.com/oauthplayground'
-  );
-  auth.setCredentials({ refresh_token: process.env.GOOGLE_REFRESH_TOKEN });
-
-  gmailClient = google.gmail({ version: 'v1', auth });
-  return gmailClient;
-};
-
-// Builds the raw email only; no SMTP connection is opened.
-const mimeBuilder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
-
-const toBase64Url = (buffer) =>
-  buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
 const sendEmail = async ({ to, subject, text, html }) => {
-  const gmail = getGmailClient();
-  const from = process.env.MAIL_FROM || process.env.GMAIL_USER;
-  const { message } = await mimeBuilder.sendMail({ from, to, subject, text, html });
-try {
-  await gmail.users.messages.send(
-    {
-      userId: 'me',
-      requestBody: {
-        raw: toBase64Url(message)
-      }
-    },
-    { timeout: 15000 }
-  );
-} catch (error) {
-  console.error('GMAIL DELIVERY DIAGNOSTIC:', {
-    message: error.message,
-    code: error.code,
-    status: error.response?.status,
-    googleError: error.response?.data?.error,
-    googleDescription: error.response?.data?.error_description,
-    details: error.response?.data?.errors
-  });
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.MAIL_FROM;
+  const senderName = process.env.MAIL_FROM_NAME || 'NCAA Prep';
 
- throw error;
+  if (!apiKey) {
+    throw new Error('Email configuration error: BREVO_API_KEY is missing.');
+  }
+
+  if (!senderEmail) {
+    throw new Error('Email configuration error: MAIL_FROM is missing.');
+  }
+
+  if (!to || !subject || (!text && !html)) {
+    throw new Error('Email configuration error: recipient, subject and message content are required.');
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': apiKey,
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: {
+          name: senderName,
+          email: senderEmail
+        },
+        to: [{ email: to }],
+        subject,
+        ...(text ? { textContent: text } : {}),
+        ...(html ? { htmlContent: html } : {})
+      }),
+      signal: controller.signal
+    });
+
+    const responseBody = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const error = new Error(
+        responseBody.message || responseBody.code || `Brevo API returned HTTP ${response.status}`
+      );
+      error.status = response.status;
+      error.providerResponse = responseBody;
+      throw error;
+    }
+
+    if (!responseBody.messageId) {
+      throw new Error('Brevo accepted the request without returning a message ID.');
+    }
+
+    return {
+      messageId: responseBody.messageId
+    };
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Brevo email request timed out after 15 seconds.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 };
+
 module.exports = sendEmail;
