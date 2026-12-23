@@ -114,7 +114,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ questions, setQuestions })
       setParsed([...updated]);
     }
     setIsSyncing(false);
-    apiService.fetchQuestions().then(d => setQuestions(d));
+    apiService.fetchAllQuestions().then(d => setQuestions(d));
   }, [parsed, bulkTrade, setQuestions]);
 
   const updateField = (idx: number, field: keyof ParsedQuestion, value: any) => {
