@@ -22,6 +22,10 @@ const sendPasswordResetEmail = async (email, resetUrl) => {
 // @route   POST /api/users/forgot-password
 
 const forgotPassword = async (req, res, next) => {
+  const genericResponse = {
+    message: 'If an account exists for that email, a password reset link will be sent. Please check your inbox and spam folder.'
+  };
+
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
 
@@ -31,30 +35,26 @@ const forgotPassword = async (req, res, next) => {
 
     const user = await User.findOne({ email });
 
+    // Keep the response identical for known and unknown email addresses.
     if (!user) {
-      console.log('[RESET] No matching user account found.');
-      return res.json({
-        message: 'If an account exists for that email, a password reset link has been sent. If you do not receive it, check your spam folder and wait 60 seconds before requesting another.'
-      });
+      return res.status(200).json(genericResponse);
     }
 
-    console.log('[RESET] User account found.');
-
     const now = new Date();
-    const cooldownCutoff = new Date(now.getTime() - 60000);
+    const cooldownCutoff = new Date(now.getTime() - 60 * 1000);
 
+    // A single atomic update prevents simultaneous requests from replacing each other's tokens.
     const rawToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
-
-    const expiresAt = new Date(now.getTime() + 3600000);
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
 
     const updatedUser = await User.findOneAndUpdate(
       {
         _id: user._id,
         $or: [
           { resetPasswordRequestedAt: { $exists: false } },
-          { resetPasswordRequestedAt: { $lte: cooldownCutoff } },
-          { resetPasswordRequestedAt: null }
+          { resetPasswordRequestedAt: null },
+          { resetPasswordRequestedAt: { $lte: cooldownCutoff } }
         ]
       },
       {
@@ -68,29 +68,27 @@ const forgotPassword = async (req, res, next) => {
     );
 
     if (!updatedUser) {
-      console.log('[RESET] Request blocked by 60-second cooldown.');
-      return res.json({
-        message: 'If an account exists for that email, a password reset link has been sent. If you do not receive it, check your spam folder and wait 60 seconds before requesting another.'
-      });
+      return res.status(200).json(genericResponse);
     }
 
-    console.log('[RESET] Token generated and saved.');
-    console.log('[RESET] Starting email delivery.');
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (!frontendUrl) {
+      throw new Error('Password reset configuration error: FRONTEND_URL is missing.');
+    }
 
-    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
-    const resetUrl = `${frontendUrl}/?resetToken=${rawToken}`;
+    const resetUrl = `${frontendUrl.replace(/\/$/, '')}/?resetToken=${rawToken}`;
 
     try {
-      await sendPasswordResetEmail(user.email, resetUrl);
-      console.log('[RESET] Email delivery completed successfully.');
+      const result = await sendPasswordResetEmail(user.email, resetUrl);
+      console.log('[PASSWORD RESET] Brevo accepted email. Message ID:', result.messageId);
     } catch (mailError) {
-      console.error('[RESET] EMAIL DELIVERY FAILED:', {
+      console.error('[PASSWORD RESET] Brevo send failed:', {
         message: mailError.message,
-        code: mailError.code,
-        status: mailError.response?.status,
-        response: mailError.response?.data
+        status: mailError.status || null,
+        providerResponse: mailError.providerResponse || null
       });
 
+      // Remove the token and cooldown only if this request still owns the token.
       await User.updateOne(
         { _id: user._id, resetPasswordToken: hashedToken },
         {
@@ -102,13 +100,11 @@ const forgotPassword = async (req, res, next) => {
         }
       );
 
-      throw mailError;
+      // Do not reveal whether the email belongs to a registered account.
+      return res.status(200).json(genericResponse);
     }
 
-    return res.json({
-      message: 'If an account exists for that email, a password reset link has been sent. If you do not receive it, check your spam folder and wait 60 seconds before requesting another.'
-    });
-
+    return res.status(200).json(genericResponse);
   } catch (error) {
     next(error);
   }
@@ -133,6 +129,7 @@ const resetPassword = async (req, res, next) => {
     user.password = password;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.resetPasswordRequestedAt = undefined;
     await user.save();
     return res.json({ message: 'Password reset successful. You can now sign in with your new password.' });
   } catch (error) {
