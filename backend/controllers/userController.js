@@ -27,6 +27,7 @@ const forgotPassword = async (req, res, next) => {
   };
 
   try {
+    console.info('[PASSWORD RESET] Request received.');
     const email = String(req.body.email || '').trim().toLowerCase();
 
     if (!email) {
@@ -34,6 +35,9 @@ const forgotPassword = async (req, res, next) => {
     }
 
     const user = await User.findOne({ email });
+
+    // Log account lookup without exposing the submitted email address.
+    console.info('[PASSWORD RESET] Account lookup:', user ? 'registered account found.' : 'no matching account.');
 
     // Keep the response identical for known and unknown email addresses.
     if (!user) {
@@ -73,8 +77,11 @@ const forgotPassword = async (req, res, next) => {
     );
 
     if (!updatedUser) {
+      console.info('[PASSWORD RESET] Request blocked by the 60-second cooldown.');
       return res.status(200).json(genericResponse);
     }
+
+    console.info('[PASSWORD RESET] Cooldown check passed; attempting email delivery.');
 
     const resetUrl = `${frontendUrl.replace(/\/$/, '')}/?resetToken=${rawToken}`;
 
