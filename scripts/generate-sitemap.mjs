@@ -1,4 +1,4 @@
-import { readdir, writeFile } from 'node:fs/promises';
+import { access, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const siteUrl = 'https://aviationacademy.online';
@@ -20,7 +20,7 @@ async function collectTopicPages(directory, relative = '') {
     const childRelative = path.posix.join(relative, entry.name);
     const indexPath = path.join(directory, entry.name, 'index.html');
     try {
-      await readdir(path.dirname(indexPath));
+      await access(indexPath);
       pages.push(`/topics/${childRelative}/`);
       pages.push(...await collectTopicPages(path.join(directory, entry.name), childRelative));
     } catch (error) {
