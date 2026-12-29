@@ -4,7 +4,8 @@ import { TRADE_INFO } from './constants';
 import { Layout } from './components/Layout';
 import { AdminView } from './components/AdminView';
 import { apiService } from './services/apiService';
-import { LandingView, OfflineBadge } from './components/views/LandingView';
+import { OfflineBadge } from './components/views/LandingView';
+import PromotionLandingView from './components/views/PromotionLandingView';
 
 const MONO = "'Space Mono', 'Courier New', monospace";
 
@@ -922,7 +923,7 @@ const App: React.FC = () => {
     <Layout currentView={view} setView={setView} user={user} darkMode={darkMode} toggleDark={toggleDark}>
       <OfflineBadge isOnline={isOnline} />
 
-      {view === 'LANDING'       && <LandingView onEnter={() => setView('TRADE_SELECT')} onFleet={() => setView('FLEET_SPECS')} />}
+      {view === 'LANDING'       && <PromotionLandingView onEnter={() => setView('TRADE_SELECT')} onFleet={() => setView('FLEET_SPECS')} />}
       {view === 'AUTH'          && <AuthView authMode={authMode} setAuthMode={setAuthMode} authData={authData} setAuthData={setAuthData} authError={authError} onSubmit={handleAuth} darkMode={darkMode} />}
       {view === 'DASHBOARD'     && <DashboardView user={user} stats={stats} isOnline={isOnline} totalQuestionCount={Object.values(courseCounts).reduce((sum, count) => sum + count, 0)} onScramble={startEmergencySortie} darkMode={darkMode} />}
       {view === 'TRADE_SELECT'  && <TradeSelectView courseCounts={courseCounts} currentTrade={currentTrade} isLoadingCourse={isLoadingCourse} onSelectTrade={selectTrade} onStart={startQuiz} isLoggedIn={!!user} onRequireLogin={() => setView('AUTH')} darkMode={darkMode} />}
