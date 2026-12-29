@@ -7,6 +7,7 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const questionRoutes   = require('./routes/questionRoutes');
 const userRoutes       = require('./routes/userRoutes');
 const parseRoutes      = require('./routes/parseRoutes');
+const publicRoutes     = require('./routes/publicRoutes');
 
 dotenv.config();
 
@@ -22,6 +23,7 @@ app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use('/api/questions', questionRoutes);
 app.use('/api/users',     userRoutes);
 app.use('/api/parse',     parseRoutes);
+app.use('/api/public',    publicRoutes);
 
 // Health check
 app.get('/', (req, res) => {
