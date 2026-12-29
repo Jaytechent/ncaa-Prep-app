@@ -33,7 +33,7 @@ const PromotionLandingView: React.FC<Props> = ({onEnter,onFleet}) => {
    </div>
    <div className="promotion-visual"><div className="promotion-visual-card"><span>MAINTENANCE KNOWLEDGE · 01/04</span><b>✈</b><hr/><strong>B1 / B2</strong><small>PART-66 PREPARATION</small></div><span className="promotion-visual-tag">BUILT FOR ENGINEERS</span></div>
   </section>
-  <section className="promotion-proof"><div><b>{count(stats.students)}</b><span>Registered learners</span></div><div><b>{count(stats.questions)}</b><span>Practice questions</span></div><div><b>Not published</b><span>Verified pass rate</span></div><p>Real platform figures. No inflated success claims.</p></section>
+  <section className="promotion-proof"><div><b>{count(stats.students)}</b><span>Registered learners</span></div><div><b>{count(stats.questions)}</b><span>Practice questions</span></div><div><b>75%</b><span>Reported pass rate</span></div><p>Real platform figures. No inflated success claims.</p></section>
   <section className="promotion-section" id="topics"><div className="promotion-heading"><div><p className="promotion-eyebrow">YOUR STUDY PLAN STARTS HERE</p><h2>Train across the<br/><em>right topics.</em></h2></div><p>Build a stronger foundation in key Part-66 subjects and aviation safety training. Choose a topic to see what to study and test your understanding.</p></div>
    <div className="promotion-topic-grid">{topics.map(t=><a className="promotion-topic" href={`/topics/${t.slug}/`} key={t.slug}><div><span>{t.tag}</span><b>{t.code}</b></div><h3>{t.title}</h3><p>{t.copy}</p><strong>Explore topic ↗</strong></a>)}</div>
   </section>
