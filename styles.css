@@ -107,3 +107,44 @@ button, input, textarea, select { border-radius: 0 !important; }
   transition: color 0.22s ease;
   font-family: 'Space Mono', monospace;
 }
+/* Promotion landing page */
+.promotion-site{color:#10233f;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.promotion-header{min-height:76px;padding:0 clamp(20px,6vw,88px);display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid #e4eaf1}
+.promotion-brand{display:inline-flex;align-items:center;gap:10px;color:#10233f;text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.08em}
+.promotion-brand-mark{width:36px;height:36px;display:grid;place-items:center;background:#0c2342;color:#fff;font-size:18px}
+.promotion-brand b{color:#168bd2}.promotion-brand small{display:block;margin-top:4px;color:#718198;font-size:8px;letter-spacing:.18em}
+.promotion-nav{display:flex;gap:30px}.promotion-nav a,.promotion-footer a,.promotion-footer button{color:#50627a;text-decoration:none;font-size:13px;font-weight:700}
+.promotion-header-cta{border:0;background:#0c2342;color:#fff;padding:13px 18px;font-weight:800;cursor:pointer}
+.promotion-hero{display:grid;grid-template-columns:1.1fr .9fr;min-height:550px;padding:70px clamp(20px,8vw,120px);align-items:center;gap:55px;background:linear-gradient(115deg,#f7fbff,#fff 58%,#edf7ff)}
+.promotion-eyebrow{color:#168bd2;font-size:10px;font-weight:900;letter-spacing:.17em}
+.promotion-hero h1,.promotion-section h2,.promotion-how h2,.promotion-faq h2,.promotion-final h2{margin:22px 0;color:#0c2342;font-size:clamp(38px,5.3vw,68px);line-height:1.04;letter-spacing:-.055em;font-weight:850}
+.promotion-hero h1 em,.promotion-section h2 em,.promotion-how h2 em,.promotion-faq h2 em,.promotion-final h2 em{color:#168bd2;font-style:normal}
+.promotion-lede{max-width:590px;color:#586b82;font-size:17px;line-height:1.75}
+.promotion-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.promotion-primary,.promotion-secondary{min-height:52px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;text-decoration:none;font-weight:800;font-size:13px;cursor:pointer}
+.promotion-primary{border:1px solid #0c2342;background:#0c2342;color:#fff}.promotion-secondary{border:1px solid #b9c8d8;color:#0c2342;background:#fff}
+.promotion-note{margin-top:25px;color:#718198;font-size:12px}
+.promotion-visual{position:relative;min-height:365px;display:grid;place-items:center;background-image:linear-gradient(#c9deee 1px,transparent 1px),linear-gradient(90deg,#c9deee 1px,transparent 1px);background-size:28px 28px}
+.promotion-visual-card{width:min(100%,440px);min-height:285px;padding:25px;color:#fff;background:linear-gradient(145deg,#0c2342,#153e68);box-shadow:20px 22px 0 #d9edf9}
+.promotion-visual-card span,.promotion-visual-card small{font-size:9px;letter-spacing:.13em;color:#9db8d1;font-weight:800}
+.promotion-visual-card b{height:180px;display:grid;place-items:center;color:#e7f6ff;font-size:118px}.promotion-visual-card hr{border:0;border-top:1px solid #ffffff38}.promotion-visual-card strong{font-size:20px;margin-right:14px}
+.promotion-visual-tag{position:absolute;right:-8px;bottom:22px;padding:13px 16px;background:#fff;box-shadow:0 8px 25px #10233f1c;color:#0c2342;font-size:9px;font-weight:900}
+.promotion-proof{display:grid;grid-template-columns:repeat(3,1fr) 1.3fr;align-items:center;gap:20px;padding:25px clamp(20px,8vw,120px);background:#0c2342;color:#fff}
+.promotion-proof div{display:flex;flex-direction:column;gap:6px;border-right:1px solid #ffffff24}.promotion-proof b{font-size:25px}.promotion-proof span,.promotion-proof p{color:#a9bfd5;font-size:11px}.promotion-proof p{margin:0}
+.promotion-section{padding:90px clamp(20px,8vw,120px)}.promotion-heading{display:flex;align-items:end;justify-content:space-between;gap:35px;margin-bottom:38px}
+.promotion-heading h2,.promotion-how h2,.promotion-faq h2{font-size:clamp(34px,4vw,52px)}.promotion-heading>p{max-width:420px;color:#65778c;font-size:14px;line-height:1.8}
+.promotion-topic-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.promotion-topic{min-height:250px;display:flex;flex-direction:column;padding:22px;border:1px solid #dce6ef;color:#0c2342;text-decoration:none;transition:transform .2s,border-color .2s}
+.promotion-topic:hover{transform:translateY(-4px);border-color:#168bd2}.promotion-topic>div{display:flex;justify-content:space-between;color:#168bd2;font-size:9px;font-weight:900}.promotion-topic>div b{color:#a5b6c7;font-size:18px}
+.promotion-topic h3{margin:30px 0 10px;font-size:20px}.promotion-topic p{margin:0;color:#65778c;font-size:12px;line-height:1.7}.promotion-topic strong{margin-top:auto;padding-top:20px;color:#087fc1;font-size:11px}
+.promotion-how{display:grid;grid-template-columns:.8fr 1.2fr;gap:80px;padding:85px clamp(20px,8vw,120px);background:#f2f8fc}.promotion-how>div:first-child>p:last-child{max-width:300px;color:#65778c;line-height:1.7;font-size:14px}
+.promotion-steps article{display:flex;gap:25px;padding:24px 0;border-bottom:1px solid #d7e4ee}.promotion-steps article>b{color:#168bd2;font-size:13px}.promotion-steps h3{margin:0 0 8px;color:#0c2342;font-size:19px}.promotion-steps p{margin:0;color:#65778c;font-size:13px;line-height:1.7}
+.promotion-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.promotion-prices article{padding:28px;border:1px solid #dce6ef}.promotion-prices .promotion-featured{border:2px solid #168bd2;background:#f6fbff}
+.promotion-prices small{color:#168bd2;font-size:9px;font-weight:900;letter-spacing:.14em}.promotion-prices h3{margin:20px 0 10px;font-size:21px}.promotion-prices article>b{color:#0c2342;font-size:24px}.promotion-prices p{min-height:45px;color:#65778c;font-size:12px;line-height:1.7}.promotion-prices ul{min-height:105px;padding-left:18px;color:#40546c;font-size:12px;line-height:2}
+.promotion-prices button{width:100%;min-height:46px;border:1px solid #0c2342;background:#fff;color:#0c2342;font-weight:800;cursor:pointer}.promotion-featured button{background:#0c2342;color:#fff}
+.promotion-faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px;padding:80px clamp(20px,8vw,120px);background:#f2f8fc}.promotion-faq details{padding:18px 0;border-bottom:1px solid #d7e4ee}.promotion-faq summary{color:#0c2342;font-size:14px;font-weight:800;cursor:pointer}.promotion-faq details p{color:#65778c;font-size:13px;line-height:1.7}
+.promotion-final{padding:75px 20px 90px;text-align:center;background:#0c2342}.promotion-final .promotion-eyebrow{color:#75cfff}.promotion-final h2{color:#fff;font-size:clamp(36px,5vw,58px)}.promotion-final h2 em{color:#75cfff}
+.promotion-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:28px clamp(20px,6vw,88px) 75px}.promotion-footer>div{display:flex;flex-wrap:wrap;gap:20px}.promotion-footer button{border:0;background:none;cursor:pointer}.promotion-footer>p{width:100%;margin:0;color:#8b9aab;font-size:10px}
+.promotion-mobile-cta{display:none}.promotion-site button:focus-visible,.promotion-site a:focus-visible,.promotion-site summary:focus-visible{outline:3px solid #168bd2;outline-offset:3px}
+@media(max-width:900px){.promotion-hero{grid-template-columns:1fr 1fr;gap:25px;padding-top:55px;padding-bottom:55px}.promotion-topic-grid{grid-template-columns:repeat(2,1fr)}.promotion-proof{grid-template-columns:repeat(3,1fr)}.promotion-proof p{grid-column:1/-1}}
+@media(max-width:640px){.promotion-header{min-height:65px;padding:0 16px}.promotion-nav{display:none}.promotion-header-cta{padding:11px 12px;font-size:10px}.promotion-hero{display:block;padding:48px 20px 42px}.promotion-hero h1{font-size:42px}.promotion-lede{font-size:15px}.promotion-actions{display:grid}.promotion-primary,.promotion-secondary{width:100%;box-sizing:border-box}.promotion-visual{min-height:270px;margin-top:30px}.promotion-visual-card{min-height:220px;padding:18px}.promotion-visual-card b{height:130px;font-size:85px}.promotion-visual-tag{right:0;bottom:8px}.promotion-proof{grid-template-columns:1fr 1fr;padding:24px 20px}.promotion-proof div{border:0}.promotion-proof b{font-size:20px}.promotion-section{padding:60px 20px}.promotion-heading{display:block}.promotion-heading>p{margin-top:18px}.promotion-topic-grid,.promotion-prices{grid-template-columns:1fr}.promotion-topic{min-height:210px}.promotion-how,.promotion-faq{display:block;padding:60px 20px}.promotion-steps{margin-top:25px}.promotion-prices ul,.promotion-prices p{min-height:0}.promotion-faq>div+div{margin-top:25px}.promotion-footer{padding-bottom:95px}.promotion-mobile-cta{position:fixed;z-index:50;bottom:0;left:0;right:0;display:block;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dce6ef}.promotion-mobile-cta button{width:100%;min-height:48px;border:0;background:#0c2342;color:#fff;font-weight:900}}
+@media(prefers-reduced-motion:reduce){.promotion-topic{transition:none}}
